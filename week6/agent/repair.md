@@ -1,0 +1,7 @@
+Do only part 1 of the ticket, the fix. Someone else writes the report; do not touch out/ and do not analyse incident/ beyond a quick check of a hypothesis.
+1. Read app/contracts (delivery.md, harness.md, messages/README.md, api.yaml) and the service sources in full, in one or two calls.
+2. Name the root cause, then list every path that can reach the same wrong outcome: request handlers, ticks, retries, replayed bus messages of every version, lease expiry, late reports, catch-up on re-enable, manual resend, each crash point, restarts, and concurrent requests.
+3. Fix the cause with small edits, and repair state that the old release already left behind (databases written by it, rows already queued, messages already in an outbox). The fix must happen by itself after the upgrade. The same release goes to every region, so do not rely on data seen here. Never lose an accepted event, and do not change what correct traffic does.
+4. Schema changes must open an existing old database. Crash points keep their step and number. v1, v2 and v3 bus messages keep working. State needed after a restart must be on disk.
+5. Verify: write your own scenarios (format in app/bin/replaylib.py header; copy app/scenarios/*.json) covering the bug, upgrade of old state, a crash and restart between steps, and neighbouring behaviour that must not change. Run them with app/bin/replay FILE. Run `app/bin/evaluate --quiet` and the touched service's tests. A scenario that fails may be wrong itself; check against the contracts.
+Stop when these pass. Finish with two sentences.
